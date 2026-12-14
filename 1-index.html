@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script>
+    (function () {
+        if (window.self !== window.top) return;
+        var incoming = new URLSearchParams(location.search);
+        // Practice is intentionally separate: the Quizbook card is a daily game.
+        if (incoming.get('practice') === '1') return;
+        var destination = new URL('/quizbook/', location.origin);
+        var date = incoming.get('date');
+        if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) destination.searchParams.set('date', date);
+        destination.hash = 'post-word-matrix-4';
+        location.replace(destination.href);
+    })();
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>4x4 Word Matrix - Four Letter Words</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <link rel="stylesheet" href="styles.css?v=try1">
+    <script>
+        window.goatcounter = { no_onload: new URLSearchParams(location.search).get('practice') === '1' };
+    </script>
+    <!-- GoatCounter: privacy-friendly aggregate analytics (no cookies, no personal data) -->
+    <script data-goatcounter="https://kavishavi.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</head>
+<body>
+    <div class="navbar">
+        <div class="left-section">
+            <a class="all-quizzes" href="https://kavishavi.github.io/quizzes/">All quizzes</a>
+            <div class="help-menu" onclick="toggleMenu('help')">
+                <i class="fas fa-question-circle"></i>
+            </div>
+        </div>
+        <div class="title-container"><a class="title" href="index.html">4x4 Word Matrix <span id="dayLabel"></span></a></div>
+        <div class="right-section">
+            <div id="divStats" onclick="showWinModal()">
+                <svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24">
+                    <path fill="var(--text-color)" d="M16,11V3H8v6H2v12h20V11H16z M10,5h4v14h-4V5z M4,11h4v8H4V11z M20,19h-4v-6h4V19z"></path>
+                </svg>
+            </div>
+            <div class="settings-menu" onclick="toggleMenu('right')">
+                <i class="fas fa-cog"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="overlay" onclick="closeAllMenus()"></div>
+
+    <div class="sidebar help-sidebar">
+        <div class="sidebar-header">
+            <h3>How to play</h3>
+            <button class="close-button" onclick="toggleMenu('help')">&times;</button>
+        </div>
+        <div class="help-content">
+            <p>Find the <b>four</b> English words hidden in this puzzle. Touch the first letter box,
+               then touch another box to swap the two letters. When a correct word is made in any row,
+               that row turns green and locks. Keep going to find the rest. Only the four hidden words turn green - other real words you make are decoys and stay white; they are listed under the board so you can see what you already tried.</p>
+            <p><b>Try mode:</b> tap letters to mark possible words in yellow without swapping or adding moves. Tap again to unmark. Turn Try mode off to clear the marks and resume swapping.</p>
+            <p><b>Share squares:</b> after you solve, each word shows squares for the moves it took. Green is 1-5 moves, yellow is 6-9, and red is 10 or more (the real number shows in brackets).</p>
+            <p><b>Other days:</b> tap <b>📅 Other days</b> under the title to open a calendar and play a past puzzle. Only dates that have a puzzle can be picked, and solved days show in green. Past puzzles do not change your score or streak.</p>
+            <p>एक नई पहेली रोज़ रात 12 बजे आपके स्थानीय समय पर मिलेगी।</p>
+            <p>A new puzzle arrives every day at midnight, your local time.</p>
+            <p><a href="index.html?practice=1">Practice mode</a> - play a random puzzle any time (does not affect your score or streak).</p>
+        </div>
+    </div>
+
+    <div class="sidebar right-sidebar">
+        <div class="sidebar-header">
+            <h3>Settings</h3>
+            <button class="close-button" onclick="toggleMenu('right')">&times;</button>
+        </div>
+        <div class="toggle-container">
+            <span>Dark mode</span>
+            <label class="switch">
+                <input type="checkbox" id="darkModeToggle" onchange="toggleDarkMode()">
+                <span class="slider"></span>
+            </label>
+        </div>
+    </div>
+
+    <div class="content">
+        <div id="practiceBanner" style="display:none;">Practice puzzle - score and streak are not affected</div>
+        <div class="grid-container" id="grid"></div>
+        <div id="foundBox" style="display:none;max-width:600px;margin:0 auto;text-align:center;">
+            <p id="foundLabel" style="font-size:13px;opacity:.75;margin:0 0 6px;">Real words you made (not today's):</p>
+            <div id="foundList" style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;"></div>
+        </div>
+        <div class="text-center mt-3 button-container" style="max-width:600px;margin:1rem auto 0;">
+            <span>Moves:&nbsp;<span id="movesCounter">0</span></span>
+            <label id="tryControl" class="try-control">
+                <span>Try mode</span>
+                <span class="switch">
+                    <input type="checkbox" id="tryModeToggle" aria-describedby="tryHint" onchange="toggleTryMode()">
+                    <span class="slider"></span>
+                </span>
+            </label>
+        </div>
+        <p id="tryHint" class="try-hint" hidden>Tap letters to mark or unmark them. No swaps or moves.<br>Turn Try mode off to resume swapping.</p>
+    </div>
+
+    <div id="winModal" class="modal-overlay">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeWinModal()">×</span>
+            <div class="modal-header">Statistics</div>
+            <div class="model-row" style="display: block;">
+                <div id="statistics">
+                    <div class="statistic-container"><div class="statistic" id="playCount">0</div><div class="label">Played</div></div>
+                    <div class="statistic-container"><div class="statistic" id="winCount">0%</div><div class="label">Win %</div></div>
+                    <div class="statistic-container"><div class="statistic" id="playStreak">0</div><div class="label">Current Streak</div></div>
+                    <div class="statistic-container"><div class="statistic" id="maxStreak">0</div><div class="label">Max Streak</div></div>
+                </div>
+                <hr size="1" />
+            </div>
+            <div class="modal-row">
+                <div id="pWin" style="display: none;"><p>Solved in <span id="moveCount1">0</span> moves!</p></div>
+                <p id="pPlay"><span id="moveCount2">0</span> moves so far.</p>
+                <pre id="winSteps"></pre>
+            </div>
+            <hr size="1" />
+            <div class="model-row">
+                <div class="countdown">Next puzzle: <span id="countdownTimer">00:00:00</span></div>
+                <div style="min-width: 50%; padding-left: 10px; margin: auto;" id="rowShare">
+                    <button class="share-button" style="width: 80%;" id="btnShare" onclick="shareResult()">
+                        Share
+                        <svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24">
+                            <path fill="" d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92c0-1.61-1.31-2.92-2.92-2.92zM18 4c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zM6 13c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm12 7.02c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1z"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <p>More games: <a href="https://kavishavi.github.io/quizzes/">All quizzes</a></p>
+    </footer>
+    <script src="wordbank.js"></script>
+    <script src="wordlist4.js"></script>
+    <script src="game.js?v=1"></script>
+    <!-- Quizbook integration: additive, in-embed navigation only -->
+    <script src="quizbook.js?v=3"></script>
+<!-- quiz-crosslink -->
+<script>
+/* Quiet "next game" link shown on the end-of-game screen. Same file on every game.
+   All games share one origin, so the "done today" marks below are readable by every game.
+   No network calls, no personal data. Practice mode is ignored. */
+(function () {
+  'use strict';
+  var BASE = 'https://kavishavi.github.io/';
+  var GAMES = [
+    { id: 'hinglish', path: 'hinglishwordle', name: 'Hinglish Wordle', label: 'Next game: ' },
+    { id: 'wordmatrix', path: 'wordmatrix', name: '3x3 Word Matrix', label: 'Next game: ' },
+    { id: 'wordmatrix4', path: 'wordmatrix4', name: '4x4 Word Matrix', label: 'Next game: ' },
+    { id: 'kavita', path: 'kavita-quiz', name: 'दैनिक कविता क्विज़', label: 'अगला खेल: ' },
+    { id: 'ai', path: 'ai-quiz', name: 'Daily AI Quiz', label: 'Next game: ' },
+    { id: 'metallurgy', path: 'metallurgy-quiz', name: 'Daily Metallurgy Quiz', label: 'Next game: ' }
+  ];
+  var QUIZ_PREFIX = { kavita: 'kavita', ai: 'aiquiz', metallurgy: 'metquiz' };
+
+  var self = null, i;
+  for (i = 0; i < GAMES.length; i++) {
+    if (location.pathname.indexOf('/' + GAMES[i].path + '/') === 0 ||
+        location.pathname === '/' + GAMES[i].path) { self = i; break; }
+  }
+  if (self === null) return;
+  try {
+    var q = new URLSearchParams(location.search);
+    if (q.get('practice') === '1') return;
+  } catch (e) {}
+
+  function today() { return new Date().toLocaleDateString('en-CA'); }
+  function ls(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function isDone(id) { return ls('kv_done_' + id) === today(); }
+  function markDone(id) { try { localStorage.setItem('kv_done_' + id, today()); } catch (e) {} }
+
+  function selfFinished() {
+    var id = GAMES[self].id, v, a, k;
+    if (id === 'hinglish') {
+      try {
+        v = JSON.parse(ls('nyt-wordle-state') || 'null');
+        if (!v || (v.gameStatus !== 'WIN' && v.gameStatus !== 'FAIL') || !v.lastCompletedTs) return false;
+        return new Date(v.lastCompletedTs).toLocaleDateString('en-CA') === today();
+      } catch (e) { return false; }
+    }
+    if (id === 'wordmatrix') {
+      return ls('wm3_won') === '1' && ls('wm3_day') === today();
+    }
+    if (id === 'wordmatrix4') {
+      return ls('wm4_won') === '1' && ls('wm4_day') === today();
+    }
+    k = QUIZ_PREFIX[id] + '_set_' + today();
+    try {
+      a = JSON.parse(ls(k) || 'null');
+      if (!a || !a.length) return false;
+      for (i = 0; i < a.length; i++) {
+        if (!a[i] || (a[i].status !== 'solved' && a[i].status !== 'failed')) return false;
+      }
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function nextGame() {
+    var n, j;
+    for (n = 1; n < GAMES.length; n++) {
+      j = (self + n) % GAMES.length;
+      if (!isDone(GAMES[j].id)) return GAMES[j];
+    }
+    return null;
+  }
+
+  function makeLink(g) {
+    var d = document.createElement('div');
+    d.className = 'kv-xlink';
+    d.style.cssText = 'text-align:center;margin:12px 0 0;font:600 14px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;';
+    var a = document.createElement('a');
+    a.href = BASE + g.path + '/?ref=xlink-' + GAMES[self].id + '&utm_campaign=quiz-cross-link';
+    a.textContent = GAMES[self].label + g.name + ' \u2192';
+    a.style.cssText = 'display:inline-block;color:inherit;text-decoration:none;border:1px solid currentColor;border-radius:999px;padding:7px 14px;opacity:.85;';
+    d.appendChild(a);
+    return d;
+  }
+
+  // Each host is an element on the end screen; the link goes right after it (or inside it).
+  function hosts() {
+    var id = GAMES[self].id, out = [], el, ga, st, f, n;
+    if (id === 'hinglish') {
+      ga = document.querySelector('game-app');
+      st = ga && ga.shadowRoot && ga.shadowRoot.querySelector('game-stats');
+      f = st && st.shadowRoot && st.shadowRoot.querySelector('.footer');
+      if (f) out.push({ el: f, mode: 'afterend' });
+    } else if (id === 'wordmatrix') {
+      el = document.getElementById('pWin');
+      if (el) out.push({ el: el, mode: 'beforeend' });
+    } else {
+      n = document.querySelectorAll('.next-quiz-countdown');
+      for (i = 0; i < n.length; i++) out.push({ el: n[i], mode: 'afterend' });
+    }
+    return out;
+  }
+
+  function tick() {
+    if (!selfFinished()) return;
+    markDone(GAMES[self].id);
+    var g = nextGame();
+    var hs = hosts(), h, existing, j;
+    for (j = 0; j < hs.length; j++) {
+      h = hs[j];
+      existing = h.mode === 'afterend' ? h.el.nextElementSibling : h.el.querySelector('.kv-xlink');
+      if (existing && existing.className === 'kv-xlink') {
+        if (!g) existing.remove();
+        continue;
+      }
+      if (g) h.el.insertAdjacentElement(h.mode, makeLink(g));
+    }
+  }
+
+  setInterval(tick, 1000);
+  tick();
+})();
+</script>
+</body>
+</html>
