@@ -14,6 +14,7 @@ let grid = [];              // 9 letters, current arrangement
 let locked = [false,false,false,false]; // locked rows
 let moves = 0;
 let solveMoves = [];        // moves count at which each word was solved
+const EXCLUDED_FOUND_WORDS = new Set(['mano']);
 let foundWords = [];       // real dictionary words formed that are not today's targets
 let selected = -1;
 let won = false;
@@ -141,6 +142,7 @@ function initGame() {
       save();
     }
   }
+  foundWords = foundWords.filter(w => !EXCLUDED_FOUND_WORDS.has(w));
   recomputeLocks();
   scanFound();
   render();
@@ -240,7 +242,7 @@ function toggleTryMode() {
 function scanFound() {
   for (let r=0; r<4; r++) {
     const row = grid.slice(r*4, r*4+4).join('');
-    if (VALID4.has(row) && !puzzle.words.includes(row) && !foundWords.includes(row)) foundWords.push(row);
+    if (VALID4.has(row) && !EXCLUDED_FOUND_WORDS.has(row) && !puzzle.words.includes(row) && !foundWords.includes(row)) foundWords.push(row);
   }
   foundWords.sort();
 }
