@@ -142,7 +142,7 @@ function initGame() {
       save();
     }
   }
-  foundWords = foundWords.filter(w => !EXCLUDED_FOUND_WORDS.has(w));
+  foundWords = foundWords.filter(w => VALID4.has(w) && !EXCLUDED_FOUND_WORDS.has(w));
   recomputeLocks();
   scanFound();
   render();
