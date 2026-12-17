@@ -1,5 +1,5 @@
 // 4x4 Word Matrix - find four hidden 4-letter words by swapping letters.
-const SITE_URL = 'https://kavishavi.github.io/quizbook/#post-word-matrix-4';
+const SITE_URL = 'https://qwizbook.com/#post-word-matrix-4';
 const K = (k) => 'wm4_' + k; // localStorage key prefix
 
 let practice = false;
