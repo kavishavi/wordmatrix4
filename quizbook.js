@@ -42,6 +42,16 @@
           var h = String(n.href);
           if (h === '#' || h.slice(-1) === '#') return; /* in-page controls */
           if (n.target === '_blank') return; /* external links open a new tab */
+          /* This game's own Practice mode stays inside the card. */
+          var u = new URL(h);
+          var dir = function (x) { return x.replace(/index\.html$/, ''); };
+          if (u.origin === location.origin && dir(u.pathname) === dir(location.pathname) &&
+              u.searchParams.get('practice') === '1') {
+            /* Remember a past-day replay so "Back" returns to it. */
+            var date = new URLSearchParams(location.search).get('date');
+            if (date) { u.searchParams.set('date', date); n.href = u.href; }
+            return;
+          }
           e.preventDefault();
           tellParent(h);
           return;

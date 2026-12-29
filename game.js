@@ -200,6 +200,14 @@ function render() {
     pb.appendChild(a);
   } else if (practice) {
     pb.textContent = 'Practice puzzle - score and streak are not affected';
+    const back = document.createElement('button');
+    back.type = 'button'; back.textContent = 'Back';
+    back.style.cssText = 'margin-left:8px;padding:4px 12px;border:1px solid currentColor;border-radius:8px;background:none;color:inherit;font:inherit;cursor:pointer';
+    back.onclick = () => {
+      const d = new URLSearchParams(location.search).get('date');
+      location.href = 'index.html' + (/^\d{4}-\d{2}-\d{2}$/.test(d || '') ? '?date=' + d : '');
+    };
+    pb.appendChild(back);
   }
 }
 
