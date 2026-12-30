@@ -6,6 +6,7 @@ let practice = false;
 let review = false;        // replaying a past day: saved per day, no score/streak effect
 let viewDate = '';
 let tryMode = false;
+let usedEasy = false;       // this puzzle counts as Easy: hints were shown, or it was solved in Easy
 let easy = false;           // Easy mode: letter hints on extra words. Regular (default) has none.
 let tryMarks = new Set(); // temporary highlights only, never saved
 let dayNumber = 1;
@@ -117,6 +118,7 @@ function initGame() {
     if (st && st.sig === sig && st.grid && st.grid.length === 16) {
       grid = st.grid.split(''); moves = st.moves || 0; solveMoves = st.solveMoves || []; won = !!st.won;
       foundWords = st.found || [];
+      usedEasy = !!st.easy;
     } else {
       grid = puzzle.scramble.map(i => solvedLetters[i]);
       moves = 0; solveMoves = []; won = false; foundWords = [];
@@ -128,6 +130,7 @@ function initGame() {
     solveMoves = getV('solveMoves','') ? getV('solveMoves','').split(',').map(Number) : [];
     won = getV('won','0') === '1';
     foundWords = getV('found','') ? getV('found','').split(',') : [];
+    usedEasy = getV('assisted','0') === '1';
   } else {
     grid = puzzle.scramble.map(i => solvedLetters[i]);
     moves = 0; solveMoves = []; won = false; foundWords = [];
@@ -151,10 +154,17 @@ function initGame() {
   if (won) setTimeout(showWinModal, 300);
 }
 
+// Colored hints appear for every listed extra word in Easy mode, so that is when a puzzle becomes Easy.
+function noteEasy() {
+  if (!easy || won || usedEasy || !foundWords.length) return;
+  usedEasy = true;
+  save();
+}
+
 function save() {
   if (practice) return;
   if (review) {
-    setV('rev_' + viewDate, JSON.stringify({sig: puzzle.words.join(','), grid: grid.join(''), moves: moves, solveMoves: solveMoves, won: won, found: foundWords}));
+    setV('rev_' + viewDate, JSON.stringify({sig: puzzle.words.join(','), grid: grid.join(''), moves: moves, solveMoves: solveMoves, won: won, found: foundWords, easy: usedEasy}));
     return;
   }
   setV('grid', grid.join(''));
@@ -162,10 +172,12 @@ function save() {
   setV('solveMoves', solveMoves.join(','));
   setV('won', won ? '1' : '0');
   setV('found', foundWords.join(','));
+  setV('assisted', usedEasy ? '1' : '0');
 }
 
 // ---------- rendering ----------
 function render() {
+  noteEasy();
   const g = document.getElementById('grid');
   g.innerHTML = '';
   for (let r=0; r<4; r++) {
@@ -338,6 +350,7 @@ function recomputeLocks(countNew) {
 }
 
 function onWin() {
+  if (easy) usedEasy = true;
   won = true;
   save();
   if (review) trackEvent('quiz-completed');
@@ -377,6 +390,8 @@ function updateStatsText() {
 function showWinModal() {
   updateStatsText();
   document.getElementById('moveCount1').textContent = moves;
+  const tag = document.getElementById('easyTag');
+  if (tag) tag.textContent = usedEasy ? ' (Easy)' : '';
   document.getElementById('winSteps').textContent = won ? barChart() : '';
   document.getElementById('pWin').style.display = won ? 'block' : 'none';
   document.getElementById('pPlay').style.display = won ? 'none' : 'block';
@@ -419,7 +434,7 @@ function shareToast(msg){var t=document.getElementById('shareToast');if(!t){t=do
 function legacyCopy(text){try{var ta=document.createElement('textarea');ta.value=text;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;';document.body.appendChild(ta);ta.focus();ta.select();ta.setSelectionRange(0,text.length);var ok=document.execCommand('copy');document.body.removeChild(ta);return ok;}catch(e){return false;}}
 function showShareBox(text){var old=document.getElementById('shareBox');if(old)old.remove();var box=document.createElement('div');box.id='shareBox';box.style.cssText='position:fixed;left:0;right:0;top:0;bottom:0;background:rgba(0,0,0,.6);z-index:100001;display:flex;align-items:center;justify-content:center;';var card=document.createElement('div');card.style.cssText='background:#fff;color:#000;padding:16px;border-radius:10px;width:88%;max-width:420px;font-size:16px;';var p=document.createElement('p');p.textContent='Copy your result and paste it anywhere:';p.style.margin='0 0 8px';var ta=document.createElement('textarea');ta.value=text;ta.readOnly=true;ta.style.cssText='width:100%;height:150px;box-sizing:border-box;font-size:16px;';ta.onfocus=function(){ta.select();};var wa=document.createElement('a');wa.textContent='Send via WhatsApp';wa.href='https://wa.me/?text='+encodeURIComponent(text);wa.target='_blank';wa.rel='noopener';wa.style.cssText='display:inline-block;margin:10px 12px 0 0;color:#2e7d32;font-weight:bold;';var cl=document.createElement('button');cl.textContent='Close';cl.style.cssText='margin-top:10px;padding:6px 14px;font-size:16px;';cl.onclick=function(){box.remove();};card.appendChild(p);card.appendChild(ta);var cp=document.createElement('button');cp.textContent='Copy';cp.style.cssText='margin:10px 12px 0 0;padding:6px 14px;font-size:16px;';cp.onclick=function(){var ok=legacyCopy(text);if(!ok&&navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).catch(function(){});}cp.textContent='Copied';ta.focus();ta.select();};card.appendChild(cp);card.appendChild(wa);card.appendChild(cl);box.appendChild(card);document.body.appendChild(box);ta.focus();ta.select();ta.scrollTop=0;}
 function fallbackShare(text){showShareBox(text);try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).catch(function(){});}}catch(e){}}
-async function shareResult(){var text='🧩 4x4 Word Matrix '+(practice?'(practice)':'#'+dayNumber)+'\n'+'Solved in '+moves+' moves!\n\n'+barChart()+'\n'+SITE_URL;if(navigator.share){try{await navigator.share({title:'4x4 Word Matrix',text:text});return;}catch(e){if(e&&e.name==='AbortError')return;}}fallbackShare(text);}
+async function shareResult(){var text='🧩 4x4 Word Matrix '+(practice?'(practice)':'#'+dayNumber)+(usedEasy?' (Easy)':'')+'\n'+'Solved in '+moves+' moves!\n\n'+barChart()+'\n'+SITE_URL;if(navigator.share){try{await navigator.share({title:'4x4 Word Matrix',text:text});return;}catch(e){if(e&&e.name==='AbortError')return;}}fallbackShare(text);}
 
 
 // ---------- other days (review) ----------

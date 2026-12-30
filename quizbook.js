@@ -95,7 +95,7 @@
     if (!s) return [];
     return s.split(',').map(function (x) { return parseInt(x, 10); }).filter(function (x) { return x > 0; });
   }
-  function resultText() { return movesCount() + ' moves'; }
+  function resultText() { return movesCount() + ' moves' + (ls('wm4_assisted') === '1' ? ' (Easy)' : ''); }
   function buildGrid() {
     /* Same squares the game's own share text uses. */
     var boxes = { green: '\u{1F7E9}', yellow: '\u{1F7E8}', red: '\u{1F7E5}' };
