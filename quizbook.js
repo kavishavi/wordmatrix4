@@ -95,7 +95,7 @@
     if (!s) return [];
     return s.split(',').map(function (x) { return parseInt(x, 10); }).filter(function (x) { return x > 0; });
   }
-  function resultText() { return movesCount() + ' moves' + (ls('wm4_assisted') === '1' ? ' (Easy)' : ''); }
+  function resultText() { return movesCount() + ' moves'; } // the results table only accepts short values here
   function buildGrid() {
     /* Same squares the game's own share text uses. */
     var boxes = { green: '\u{1F7E9}', yellow: '\u{1F7E8}', red: '\u{1F7E5}' };
@@ -107,7 +107,8 @@
       out.push(box.repeat(Math.max(capped, 0)) + (n > 10 ? ' (' + n + ')' : ''));
       prev = mv;
     });
-    return out.join('\n');
+    // Easy label travels with the squares, which have room for it.
+    return (ls('wm4_assisted') === '1' ? 'Easy mode\n' : '') + out.join('\n');
   }
   function postKey() { return 'qb_post_wm4_' + playedDay(); }
   function removedKey() { return 'qb_removed_wm4_' + playedDay(); }
