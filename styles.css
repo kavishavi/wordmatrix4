@@ -301,3 +301,17 @@ input:checked + .slider:before { transform: translateX(26px); }
 input:focus-visible + .slider { outline: 2px solid var(--text-color); outline-offset: 3px; }
 
 .found-chip { font-size: 13px; font-weight: 700; letter-spacing: .5px; border: 1px solid var(--border-color); border-radius: 999px; padding: 3px 10px; background: var(--nav-bg); color: var(--text-color); }
+
+/* letter hints on extra words */
+.grid-item.hint-hit, .hint-chip .hint-hit { background-color: #6aaa64; color: #fff; }
+.grid-item.hint-near, .hint-chip .hint-near { background-color: #c9b458; color: #fff; }
+.grid-item.hint-miss, .hint-chip .hint-miss { background-color: #787c7e; color: #fff; }
+.grid-item.selected { background-color: var(--selected-item); color: var(--selected-text); }
+.hint-chip { display: inline-flex; gap: 2px; padding: 0; border: 0; background: none; }
+.hint-chip span { width: 22px; height: 24px; line-height: 24px; text-align: center; border-radius: 4px; }
+
+/* Regular / Easy switch */
+.mode-row { display: flex; width: max-content; margin: 12px auto 0; border: 1px solid #bbb; border-radius: 999px; overflow: hidden; }
+.mode-row button { border: 0; background: var(--bg-color); color: var(--text-color); font: inherit; font-size: 15px; min-width: 92px; padding: 7px 16px; cursor: pointer; }
+.mode-row button[aria-pressed="true"] { background: var(--text-color); color: var(--bg-color); font-weight: bold; }
+.mode-row + .grid-container { margin-top: 12px; }

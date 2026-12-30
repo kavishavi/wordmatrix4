@@ -6,6 +6,7 @@ let practice = false;
 let review = false;        // replaying a past day: saved per day, no score/streak effect
 let viewDate = '';
 let tryMode = false;
+let easy = false;           // Easy mode: letter hints on extra words. Regular (default) has none.
 let tryMarks = new Set(); // temporary highlights only, never saved
 let dayNumber = 1;
 let puzzle = null;          // {words:[w1,w2,w3], scramble:[...]}
@@ -170,6 +171,9 @@ function render() {
   for (let r=0; r<4; r++) {
     const row = document.createElement('div');
     row.className = 'grid-row';
+    const rowWord = grid.slice(r*4, r*4+4).join('');
+    // Try mode uses its own yellow marks, so hints step aside while it is on.
+    const hint = (easy && !locked[r] && !tryMode && isExtraWord(rowWord)) ? hintFor(rowWord) : null;
     for (let c=0; c<4; c++) {
       const i = r*4+c;
       const cell = document.createElement('div');
@@ -177,6 +181,7 @@ function render() {
       cell.textContent = grid[i].toUpperCase();
       cell.dataset.idx = i;
       if (locked[r]) cell.classList.add('correct','disabled');
+      if (hint) cell.classList.add('hint-' + hint[c]);
       if (selected === i) cell.classList.add('selected');
       if (tryMarks.has(i)) cell.classList.add('try-mark');
       cell.addEventListener('click', onCellClick);
@@ -186,6 +191,7 @@ function render() {
   }
   document.getElementById('movesCounter').textContent = moves;
   renderFound();
+  document.querySelectorAll('.mode-row button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.mode === 'easy') === easy)));
   const tryControl = document.getElementById('tryControl');
   const tryHint = document.getElementById('tryHint');
   if (tryControl) tryControl.hidden = won;
@@ -236,6 +242,13 @@ function onCellClick(e) {
   render();
 }
 
+// Regular / Easy: only changes what is drawn, never the board, moves, score or streak.
+function setMode(mode) {
+  easy = mode === 'easy';
+  setV('mode', easy ? 'easy' : 'regular');
+  render();
+}
+
 // Like the original's विकल्प जाँच: mark letters, do not swap or score.
 function toggleTryMode() {
   tryMode = document.getElementById('tryModeToggle').checked;
@@ -254,6 +267,33 @@ function scanFound() {
   }
   foundWords.sort();
 }
+// ---------- letter hints for extra words ----------
+function isExtraWord(w) {
+  return VALID4.has(w) && !EXCLUDED_FOUND_WORDS.has(w) && !puzzle.words.includes(w);
+}
+// Wordle marking: greens first, then yellows only for target letters not already used up.
+function markWord(word, target) {
+  const marks = ['miss','miss','miss','miss'], left = {};
+  for (let i=0;i<4;i++) {
+    if (word[i] === target[i]) marks[i] = 'hit';
+    else left[target[i]] = (left[target[i]] || 0) + 1;
+  }
+  for (let i=0;i<4;i++) {
+    if (marks[i] !== 'hit' && left[word[i]] > 0) { marks[i] = 'near'; left[word[i]]--; }
+  }
+  return marks;
+}
+// Closest of the four answers: most greens, then most yellows (ties: first answer).
+function hintFor(word) {
+  let best = null, bestScore = -1;
+  puzzle.words.forEach(t => {
+    const m = markWord(word, t);
+    const score = m.filter(x => x === 'hit').length * 10 + m.filter(x => x === 'near').length;
+    if (score > bestScore) { best = m; bestScore = score; }
+  });
+  return best;
+}
+
 function renderFound() {
   const box = document.getElementById('foundBox');
   if (!box) return;
@@ -263,7 +303,15 @@ function renderFound() {
   foundWords.forEach(w => {
     const c = document.createElement('span');
     c.className = 'found-chip';
-    c.textContent = w.toUpperCase();
+    if (!easy) { c.textContent = w.toUpperCase(); list.appendChild(c); return; }
+    c.classList.add('hint-chip');
+    c.setAttribute('aria-label', w.toUpperCase());
+    hintFor(w).forEach((m,i) => {
+      const l = document.createElement('span');
+      l.className = 'hint-' + m;
+      l.textContent = w[i].toUpperCase();
+      c.appendChild(l);
+    });
     list.appendChild(c);
   });
 }
@@ -471,5 +519,6 @@ window.onload = function() {
   const dark = getV('dark','0') === '1';
   document.getElementById('darkModeToggle').checked = dark;
   document.body.classList.toggle('dark-mode', dark);
+  easy = getV('mode','regular') === 'easy';
   initGame();
 };

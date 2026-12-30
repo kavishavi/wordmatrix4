@@ -18,7 +18,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>4x4 Word Matrix - Four Letter Words</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
-    <link rel="stylesheet" href="styles.css?v=try1">
+    <link rel="stylesheet" href="styles.css?v=easy-20261230">
     <script>
         window.goatcounter = { no_onload: new URLSearchParams(location.search).get('practice') === '1' };
     </script>
@@ -56,7 +56,8 @@
         <div class="help-content">
             <p>Find the <b>four</b> English words hidden in this puzzle. Touch the first letter box,
                then touch another box to swap the two letters. When a correct word is made in any row,
-               that row turns green and locks. Keep going to find the rest. Only the four hidden words turn green - other real words you make are decoys and stay white; they are listed under the board so you can see what you already tried.</p>
+               that row turns green and locks. Keep going to find the rest. Only the four hidden words turn green - other real words you make are decoys; they are listed under the board so you can see what you already tried.</p>
+            <p><b>Regular and Easy:</b> in Regular, decoys stay white. In Easy, their letters are colored against whichever hidden word they are closest to: green means right letter in the right spot, yellow means the letter is in that word but elsewhere, grey means it isn't needed. The list under the board uses the same colors.</p>
             <p><b>Try mode:</b> tap letters to mark possible words in yellow without swapping or adding moves. Tap again to unmark. Turn Try mode off to clear the marks and resume swapping.</p>
             <p><b>Share squares:</b> after you solve, each word shows squares for the moves it took. Green is 1-5 moves, yellow is 6-9, and red is 10 or more (the real number shows in brackets).</p>
             <p><b>Other days:</b> tap <b>📅 Other days</b> under the title to open a calendar and play a past puzzle. Only dates that have a puzzle can be picked, and solved days show in green. Past puzzles do not change your score or streak.</p>
@@ -82,6 +83,10 @@
 
     <div class="content">
         <div id="practiceBanner" style="display:none;">Practice puzzle - score and streak are not affected</div>
+        <div class="mode-row" role="group" aria-label="Game mode">
+            <button type="button" data-mode="regular" aria-pressed="true" onclick="setMode('regular')">Regular</button>
+            <button type="button" data-mode="easy" aria-pressed="false" onclick="setMode('easy')">Easy</button>
+        </div>
         <div class="grid-container" id="grid"></div>
         <div id="foundBox" style="display:none;max-width:600px;margin:0 auto;text-align:center;">
             <p id="foundLabel" style="font-size:13px;opacity:.75;margin:0 0 6px;">Real words you made (not today's):</p>
@@ -138,7 +143,7 @@
     </footer>
     <script src="wordbank.js?v=20261223answers"></script>
     <script src="wordlist4.js?v=20261230sith"></script>
-    <script src="game.js?v=practice-20261229"></script>
+    <script src="game.js?v=easy-20261230"></script>
     <!-- Quizbook integration: additive, in-embed navigation only -->
     <script src="quizbook.js?v=4"></script>
 <!-- quiz-crosslink -->
